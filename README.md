@@ -1,3 +1,6 @@
+# Image studio update
+Replace the project files in your existing Vercel repository. Keep both environment variables. Open / for images and /video.html for the original video tool. The Cosmos 404 remains unresolved. Test one model at a time. An NVIDIA API reference does not guarantee access. The following instructions concern the original video feature.
+
 # Frame for Vercel
 1. Extract and upload the contents to a new GitHub repository. Keep index.html, api/, package.json and vercel.json together at the root.
 2. In Vercel select Add New → Project and import the repository. Select Other. Leave build command empty and output directory at the project root.
