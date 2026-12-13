@@ -1,0 +1,64 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Frame / Motion Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1270px;padding:0 4%;background:#111214;color:#f6f5ef;font:15px Arial,sans-serif}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:82px;border-bottom:1px solid #343537}strong{font-size:25px;letter-spacing:-1px}i{color:#cbfb80}small,footer,p{color:#aaaeb4;line-height:1.55}h1{font-size:clamp(29px,4vw,46px);letter-spacing:-.05em;margin:42px 0 26px}main{display:grid;grid-template-columns:1fr 350px;gap:28px}section,aside{min-width:0}aside{background:#1c1d20;padding:23px;border-radius:20px}label,b{font-weight:600;font-size:14px}textarea,select,button,a{font:inherit;color:inherit;border-radius:10px;padding:12px;border:1px solid #3c3e41;background:#141518;cursor:pointer;text-decoration:none}textarea{width:100%;resize:vertical;line-height:1.5;cursor:text;margin:13px 0 6px}select{width:100%;margin:9px 0 19px}button:hover,a:hover{border-color:#cbfb80}button:disabled{opacity:.5;cursor:default}#go{background:#cbfb80;color:#14200d;width:100%;font-weight:bold;padding:16px}#stage{position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at bottom,#36392f,transparent 75%),#1b1c20;border:1px solid #37393b;border-radius:19px;overflow:hidden;aspect-ratio:16/10;margin-bottom:17px}svg,canvas,video{position:absolute;width:100%;height:100%;object-fit:contain}#pick{z-index:1;background:#f9f8f2;color:#17181a;font-size:15px;padding:15px 23px;border-radius:40px;cursor:pointer}#status{min-height:42px}footer{margin:32px 0;font-size:12px;border-top:1px solid #343537;padding-top:18px}#save{color:#cbfb80}#again{font-size:13px} @media(max-width:870px){main{grid-template-columns:1fr}header{height:64px}h1{margin-top:24px}footer{flex-wrap:wrap}}
+</style>
+<header><strong><i>///</i> Frame</strong><small>NVIDIA &nbsp; / &nbsp; Cosmos 3 Nano</small></header>
+<h1>Image to video</h1>
+<main><section><div id=stage>
+<svg viewBox="0 0 800 500" preserveAspectRatio="none" fill="none" stroke="#c5e8aa" opacity=".34"></svg>
+<canvas hidden></canvas><video hidden controls playsinline></video>
+<label id=pick for=file>＋ &nbsp; Add starting image</label></div>
+<input hidden type=file id=file accept="image/png,image/jpeg,image/webp">
+<div class=row><small id=nameplate>Drop a JPG, PNG or WebP here</small><button id=again hidden>Replace image</button><a hidden id=save download="Frame.mp4">Save MP4 ↓</a></div><p id=status role=status></p></section>
+<aside><div class=row><label for=motion>Motion prompt</label><button id=example style="font-size:12px;padding:6px">Gobi example</button></div>
+<textarea id=motion rows=5 maxlength=4000 placeholder="Describe how the subject moves and what changes around it…"></textarea>
+<label for=camera>Camera</label><select id=camera><option>Locked camera, no zoom</option><option>Slow dolly forward</option><option>Tracking shot from the side</option><option>Slow pan right</option><option>Follow the prompt</option></select>
+<div class=row><label style="flex:1">Format<select id=ratio><option value="16_9">16:9</option><option value="9_16">9:16</option><option value="1_1">1:1</option></select></label><label style="flex:1">Quality<select id=res><option value=480>480p</option><option value=720>720p</option></select></label></div>
+<label>Duration<select id=duration><option value=2 selected>~2 seconds</option><option value=4>~4 seconds</option><option value=6>~6 seconds</option><option value=8>~8 seconds</option></select></label>
+<label>Studio password<input type=password id=pass autocomplete=current-password style="width:100%;padding:12px;border-radius:10px;margin:10px 0 20px"></label><button id=go disabled>Generate video &nbsp; ↗</button><small style="display:block;margin-top:14px">Generate sends the cropped image and prompt to NVIDIA. Trial limits may apply.</small></aside></main>
+<footer><span>24 FPS &nbsp; / &nbsp; MP4</span><span>Frame Studio &nbsp; · &nbsp; Cloud rendering</span></footer>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),c=$('canvas'),v=$('video'),msg=$('#status'),save=$('#save'),go=$('#go'),ratio=$('#ratio'),motion=$('#motion'),file=$('#file')
+for(let i=0;i<52;i++)$('svg').innerHTML+='<path d="M-10 '+(260+i*5)+' Q180 '+(40+i*8)+' 400 '+(320+i*3)+' T820 '+(140+i*7)+'"/>'
+let photo,busy=false
+function ready(){go.disabled=busy||!photo||!motion.value.trim()}
+motion.oninput=ready
+$('#example').onclick=()=>{motion.value='The tall weathered robot and its tiny companion walk slowly across the Gobi. Their feet press into sand, lifting small puffs of dust. Wind carries fine grains sideways. Keep both designs and their relative sizes consistent. One continuous shot.';ready()}
+function crop(){
+ if(!photo)return
+ v.pause();v.hidden=save.hidden=true;c.hidden=false
+ let [w,h]=ratio.value.split('_').map(Number)
+ c.width=Math.round(1280*w/Math.max(w,h));c.height=Math.round(1280*h/Math.max(w,h))
+ let z=Math.max(c.width/photo.width,c.height/photo.height),a=photo.width*z,b=photo.height*z
+ c.getContext('2d').drawImage(photo,(c.width-a)/2,(c.height-b)/2,a,b)
+ msg.textContent='Starting frame • Check the center crop before generating.'
+}
+ratio.onchange=crop
+async function upload(f){
+ if(!f||busy)return
+ try{
+ if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>25000000)throw Error()
+ let img=new Image(),u=URL.createObjectURL(f);img.src=u;try{await img.decode()}finally{URL.revokeObjectURL(u)}
+ if(busy)return
+ photo=img;$('#pick').hidden=$('svg').hidden=true;$('svg').style.display='none';$('#again').hidden=false
+ $('#nameplate').textContent=img.width+' × '+img.height+' px'
+ ratio.value=img.width/img.height>1.25?'16_9':img.width/img.height<.8?'9_16':'1_1';crop();ready()
+ }catch{msg.textContent='Choose a valid JPG, PNG or WebP under 25 MB.'}
+}
+file.onchange=()=>{upload(file.files[0]);file.value=''}
+$('#again').onclick=()=>file.click()
+stage.ondragover=e=>e.preventDefault()
+stage.ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])}
+go.onclick=async()=>{
+ if(!$("#pass").value){msg.textContent="Enter your studio password.";return} if(location.protocol==='file:'){msg.textContent='Open your deployed Vercel URL to render.';return}
+ busy=true;const toggle=()=>document.querySelectorAll('input,button,select,textarea').forEach(x=>x.disabled=busy)
+ toggle();go.textContent='Generating…';let t=0;msg.textContent='Sending frame to NVIDIA…'
+ let timer=setInterval(()=>msg.textContent='Waiting for NVIDIA • '+(++t)+' s',1000)
+ try{
+ let r=await fetch('/api/render',{method:'POST',headers:{"X-Studio":$("#pass").value,'Content-Type':'application/json'},body:JSON.stringify({image:c.toDataURL('image/jpeg',.91),resolution:$('#res').value,seconds:+$('#duration').value,ratio:ratio.value,prompt:motion.value+'\n'+$('#camera').value})})
+ if(!r.ok)throw Error((await r.text()).slice(0,220))
+ if(v.src)URL.revokeObjectURL(v.src)
+ save.href=v.src=URL.createObjectURL(await r.blob());v.hidden=save.hidden=false;c.hidden=true;msg.textContent='Video ready. Save before changing the frame or rendering again.'
+ }catch(e){msg.textContent=e.message}finally{clearInterval(timer);busy=false;toggle();ready();go.textContent='Generate video ↗'}
+}
+</script></html>
