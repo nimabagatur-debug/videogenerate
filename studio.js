@@ -83,7 +83,7 @@ function lock(on){
  model.disabled=on||!!ref;$('stop').disabled=false;if(!on)button()
 }
 async function call(data,image=false){
- const r=await fetch(image?'/api/image':'/api/studio',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':$('pass').value},body:JSON.stringify(data)})
+ const r=await studioRequest(data.model||data.action,image?'/api/image':'/api/studio',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':$('pass').value},body:JSON.stringify(data)})
  if(!r.ok)throw Error((await r.text()).slice(0,250)||'HTTP '+r.status)
  return image?r.blob():r.json()
 }

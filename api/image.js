@@ -15,7 +15,9 @@ export default async function handler(req,res){
  const [width,height]=size.split('x').map(Number)
  try{
  const r=await fetch('https://ai.api.nvidia.com/v1/genai/black-forest-labs/'+model,{method:'POST',signal:AbortSignal.timeout(270000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({prompt:prompt.trim(),width,height,...(model.startsWith("flux.1")?{mode:"base"}:{}),...(seed!=null?{seed}:{}),...(steps?{steps}:{}),...(reference?{image:[reference]}:{})})})
+ res.setHeader('X-Upstream',String(r.status))
  const id=(r.headers.get('nvcf-reqid')||r.headers.get('x-request-id')||'').replace(/[^a-z0-9-]/ig,'').slice(0,80)
+ if(id)res.setHeader('X-Trace',id)
  if(r.status!==200)return fail(502,model+' · NVIDIA HTTP '+r.status+' — '+({202:'Still queued. No image returned yet.',400:'Request rejected. Try a square image and shorter prompt.',401:'Check NVIDIA_API_KEY in Vercel.',403:'Check model access.',404:'Endpoint unavailable. Try the other model.',422:'Input rejected. Try square format.',429:'Rate limit reached. Wait before retrying.'}[r.status]||'No image returned.')+(id?' · Request '+id:''))
  let b
  if(r.headers.get('content-type')?.startsWith('image/'))b=Buffer.from(await r.arrayBuffer())
